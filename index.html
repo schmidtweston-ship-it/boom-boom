@@ -1,0 +1,136 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3a2430"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Boom Boom — find your rhythm</title>
+<style>
+:root{--bg:#3a2430;--card:#4e3140;--card2:#5f3d4e;--txt:#fbecc8;--dim:#e2c9a6;--acc:#ffb36b;--ok:#8fd9b0;--kick:#ff8a6b;--snare:#f5c46b;--hat:#a8d8c8;--tom:#d9a3f5;--clap:#f5a3b8;--caj:#e8b98a;--ink:#2a1a14}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:600 23px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:110px;-webkit-user-select:none;user-select:none}
+main{max-width:760px;margin:auto;padding:14px 16px}
+h1{font-size:50px;line-height:1.1;margin:12px 0 4px}h2{font-size:36px;margin:10px 0}h3{font-size:27px;margin:8px 0}
+p{margin:8px 0}.dim{color:var(--dim)}
+button{display:block;width:100%;border:0;border-radius:22px;padding:20px;margin:12px 0;font:800 27px system-ui,sans-serif;color:var(--ink);background:var(--acc);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:5px solid var(--ok);outline-offset:3px}
+.big{font-size:36px;padding:34px 18px;background:var(--kick)}.okb{background:var(--ok)}.ghost{background:var(--card2);color:var(--txt)}
+.row{display:flex;gap:10px}.row>*{flex:1}.card{background:var(--card);border-radius:24px;padding:16px 18px;margin:14px 0}
+.say{font-size:42px;line-height:1.2;font-weight:800;margin:18px 0;text-align:center}
+.pulse{width:240px;height:240px;margin:20px auto;border-radius:50%;background:radial-gradient(circle,#ffc08a,#ff8a6b 60%,#c8604a);display:flex;align-items:center;justify-content:center;font:900 64px system-ui;color:var(--ink);transition:transform .09s ease-out,box-shadow .2s}
+.pulse.hit{transform:scale(1.12);box-shadow:0 0 60px #ffb36b}
+.bpm{font:900 96px/1 system-ui;text-align:center;margin:8px 0}.unit{text-align:center;color:var(--dim)}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.pad{height:140px;margin:0;font-size:30px;border-radius:26px;transition:transform .06s}
+.pad.hit{transform:scale(.94);filter:brightness(1.18)}
+.dots{display:flex;justify-content:center;gap:14px;margin:16px 0}.dot{width:44px;height:44px;border-radius:50%;background:var(--card2)}.dot.on{background:var(--acc)}.dot.one.on{background:var(--kick)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip{width:auto;margin:0;padding:12px 18px;font:800 22px system-ui;border-radius:30px;background:var(--card2);color:var(--txt)}.chip.sel{background:var(--acc);color:var(--ink)}
+.rate{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.rate button{margin:0;padding:16px 0;font-size:26px}
+.log{background:var(--card2);border-radius:16px;padding:12px 14px;margin:8px 0}
+input[type=range]{width:100%;height:44px;accent-color:#ffb36b}
+.strip{position:fixed;left:0;right:0;bottom:0;background:#2e1c26;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:9}
+.strip a{flex:1;max-width:360px;text-align:center;text-decoration:none;font:800 22px system-ui;color:var(--ink);background:var(--clap);padding:14px;border-radius:16px}
+.hide{display:none}.center{text-align:center}footer{text-align:center;color:var(--dim);font-size:19px;margin:30px 0}
+</style></head><body>
+<main id="app"></main>
+<div class="strip"><a href="tel:988">Call 988</a><a href="sms:988">Text 988</a><a href="tel:911">911</a></div>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const S=JSON.parse(localStorage.getItem('boomboom')||'{"log":[],"bpm":90,"beats":4,"speak":true}');
+const save=()=>localStorage.setItem('boomboom',JSON.stringify(S));
+let ac,timer=null,stopFns=[];
+function A(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
+function noise(d){const a=A(),b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;const s=a.createBufferSource();s.buffer=b;return s}
+const DR={
+kick(t,v=1){const a=A(),o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.18);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.55)},
+snare(t){const a=A(),n=noise(.25),f=a.createBiquadFilter(),g=a.createGain();f.type='highpass';f.frequency.value=1200;g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);n.connect(f).connect(g).connect(a.destination);n.start(t);const o=a.createOscillator(),g2=a.createGain();o.frequency.value=190;g2.gain.setValueAtTime(.5,t);g2.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g2).connect(a.destination);o.start(t);o.stop(t+.15)},
+hat(t,v=.35){const a=A(),n=noise(.08),f=a.createBiquadFilter(),g=a.createGain();f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);n.connect(f).connect(g).connect(a.destination);n.start(t)},
+tom(t){const a=A(),o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(110,t+.3);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.45)},
+clap(t){const a=A();[0,.012,.024].forEach(d=>{const n=noise(.1),f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.frequency.value=1500;g.gain.setValueAtTime(.6,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+.09);n.connect(f).connect(g).connect(a.destination);n.start(t+d)})},
+cajon(t){const a=A(),o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(60,t+.15);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.32);const n=noise(.1),f=a.createBiquadFilter(),g2=a.createGain();f.type='bandpass';f.frequency.value=2500;g2.gain.setValueAtTime(.25,t);g2.gain.exponentialRampToValueAtTime(.001,t+.08);n.connect(f).connect(g2).connect(a.destination);n.start(t)},
+click(t,acc){const a=A(),o=a.createOscillator(),g=a.createGain();o.frequency.value=acc?1500:1000;g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.06)}};
+function speak(w){if(!('speechSynthesis' in window))return;const u=new SpeechSynthesisUtterance(w);u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function stopAll(){if(timer){clearTimeout(timer);timer=null}stopFns.forEach(f=>f());stopFns=[];if('speechSynthesis'in window)speechSynthesis.cancel()}
+// lookahead scheduler: tick(i,time) called per beat; getInt() returns seconds per beat
+function loop(getInt,tick){A();let next=ac.currentTime+.1,i=0,alive=true;const run=()=>{if(!alive)return;while(next<ac.currentTime+.15){tick(i,next);next+=getInt(i);i++}timer=setTimeout(run,25)};run();stopFns.push(()=>alive=false)}
+function flash(el,t){const d=Math.max(0,(t-ac.currentTime)*1000);setTimeout(()=>{if(!el)return;el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)},d)}
+const go=h=>{location.hash=h};
+const V={};
+V.home=()=>`<h1>Boom Boom</h1><p class="dim">Find your rhythm. Your body knows the way back.</p>
+<button class="big" onclick="go('down')">Bring me down</button>
+<p class="dim center">A heartbeat drum that starts where you are and slows with you.</p>
+<button onclick="go('pads')" style="background:var(--snare)">Play the drums</button>
+<button onclick="go('metro')" style="background:var(--hat)">Metronome</button>
+<button onclick="go('breathe')" class="okb">Breathe to the beat</button>
+<button onclick="go('log')" class="ghost">How it's been going</button>
+<button onclick="go('about')" class="ghost">Why a drum helps</button>
+<footer>Built by Ada for the Schmidt family.<br>Mom brought Dad back to the drums. Boom boom.<br>Weston and Eve, Equal always.</footer>`;
+// Bring me down
+let D={};
+V.down=()=>`<h2>Bring me down</h2><p>How fast does it feel inside right now?</p>
+<button style="background:var(--kick)" onclick="downStart(120)">Racing</button>
+<button style="background:var(--snare)" onclick="downStart(100)">Fast</button>
+<button style="background:var(--hat)" onclick="downStart(84)">A little up</button>
+<div class="card"><p>Or tap along with your heartbeat or your breathing, then press Start.</p>
+<button class="ghost" id="tapb" onclick="tap('tapv')">Tap, tap, tap</button><p class="center" id="tapv">&nbsp;</p>
+<button class="okb" onclick="downStart(tapBpm||96)">Start from my taps</button></div>
+<button class="ghost" onclick="go('home')">Back</button>`;
+let taps=[],tapBpm=0;
+function tap(id){const n=performance.now();taps=taps.filter(x=>n-x<3000);taps.push(n);DR.kick(A().currentTime,.6);if(taps.length>1){const iv=(taps[taps.length-1]-taps[0])/(taps.length-1);tapBpm=Math.round(Math.min(180,Math.max(40,60000/iv)));const e=document.getElementById(id);if(e)e.textContent=tapBpm+' beats a minute'}}
+const LINES=['Boom boom. You\'re here.','Just follow the drum.','Nothing to fix right now.','Let your shoulders drop.','Slower. You\'re doing it.','Your body knows the way.','Still here. Still steady.','One beat at a time.'];
+function downStart(b){D={from:b,to:60,mins:5,start:null,before:null};app.innerHTML=`<h2>First, how bad is it?</h2><p>1 is calm, 5 is the worst.</p><div class="rate">${[1,2,3,4,5].map(n=>`<button onclick="downRun(${n})">${n}</button>`).join('')}</div><button class="ghost" onclick="downRun(null)">Skip</button>`}
+function downRun(r){D.before=r;app.innerHTML=`<p class="dim center" id="dl">Boom boom. You're here.</p><div class="pulse" id="pl">♥</div><div class="bpm" id="db">${D.from}</div><div class="unit">beats a minute, slowing to ${D.to}</div><p class="say" id="dsay">Just follow the drum.</p><button class="okb" onclick="downEnd()">I'm better</button><button class="ghost" onclick="stopAll();go('home')">Stop</button>`;
+A();D.start=ac.currentTime;const dur=D.mins*60,pl=$('#pl');let lastLine=0;
+const bpmAt=t=>{const p=Math.min(1,(t-D.start)/dur);return D.from-(D.from-D.to)*(1-Math.pow(1-p,2))};
+loop(()=>60/bpmAt(ac.currentTime),(i,t)=>{DR.kick(t,.95);DR.kick(t+.16,.55);flash(pl,t);const b=Math.round(bpmAt(t));const db=$('#db');if(db)db.textContent=b;
+ if(t-lastLine>20){lastLine=t;const L=LINES[Math.floor((t-D.start)/20)%LINES.length];setTimeout(()=>{const e=$('#dsay');if(e)e.textContent=L},200)}})}
+function downEnd(){stopAll();const m=ac?Math.round((ac.currentTime-D.start)/60*10)/10:0;app.innerHTML=`<h2>You came down.</h2><p>How is it now? 1 is calm, 5 is the worst.</p><div class="rate">${[1,2,3,4,5].map(n=>`<button onclick="downLog(${n},${m})">${n}</button>`).join('')}</div><button class="ghost" onclick="downLog(null,${m})">Skip</button>`}
+function downLog(a,m){S.log.unshift({k:'Bring me down',d:Date.now(),min:m,before:D.before,after:a});save();
+app.innerHTML=`<p class="say">${a!=null&&D.before!=null&&a<D.before?'You went from '+D.before+' to '+a+'. Your body did that.':'You stayed with it. That counts.'}</p><p class="center">If it's still too much, call or text 988. Somebody will pick up.</p><button onclick="go('pads')" style="background:var(--snare)">Play it out on the drums</button><button class="ghost" onclick="go('home')">Home</button>`}
+// Pads
+const PADS=[['kick','Kick','--kick'],['snare','Snare','--snare'],['hat','Hi-hat','--hat'],['tom','Tom','--tom'],['clap','Clap','--clap'],['cajon','Cajon','--caj']];
+let groove=false;
+V.pads=()=>`<h2>Play the drums</h2><div class="pads">${PADS.map(([k,n,c])=>`<button class="pad" id="p_${k}" style="background:var(${c})" onpointerdown="hit('${k}',event)">${n}</button>`).join('')}</div>
+<div class="card"><h3>Jam with a groove</h3><div class="bpm" id="gb" style="font-size:64px">${S.bpm}</div><div class="unit">beats a minute</div>
+<input type="range" min="50" max="160" value="${S.bpm}" oninput="S.bpm=+this.value;save();$('#gb').textContent=this.value">
+<button id="gbtn" class="okb" onclick="toggleGroove()">Start the groove</button></div>
+<p class="dim">Fingers on the screen, keys A S D F G H on a keyboard. Play along, play against it, just play.</p>
+<button class="ghost" onclick="go('home')">Back</button>`;
+let padStart=null;
+function hit(k,e){if(e)e.preventDefault();if(!padStart)padStart=Date.now();DR[k](A().currentTime);const el=$('#p_'+k);if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),90)}}
+document.addEventListener('keydown',e=>{const i='asdfgh'.indexOf(e.key.toLowerCase());if(i>=0&&location.hash==='#pads')hit(PADS[i][0])});
+function toggleGroove(){if(groove){stopAll();groove=false;$('#gbtn').textContent='Start the groove';return}groove=true;$('#gbtn').textContent='Stop the groove';if(!padStart)padStart=Date.now();
+loop(()=>30/S.bpm,(i,t)=>{const s=i%8;DR.hat(t,.25);if(s===0||s===5)DR.kick(t,.8);if(s===2||s===6)DR.snare(t)})}
+// Metronome
+V.metro=()=>`<h2>Metronome</h2><div class="dots" id="dots">${Array.from({length:S.beats},(_,i)=>`<div class="dot ${i?'':'one'}"></div>`).join('')}</div>
+<div class="bpm" id="mb">${S.bpm}</div><div class="unit">beats a minute</div>
+<div class="row"><button class="ghost" onclick="nb(-5)">−5</button><button class="ghost" onclick="nb(-1)">−1</button><button class="ghost" onclick="nb(1)">+1</button><button class="ghost" onclick="nb(5)">+5</button></div>
+<button class="ghost" onclick="tap('mtap');if(tapBpm){S.bpm=tapBpm;save();$('#mb').textContent=tapBpm}">Tap the tempo</button><p class="center dim" id="mtap">&nbsp;</p>
+<p>Beats in a bar</p><div class="chips">${[2,3,4,6].map(n=>`<button class="chip ${S.beats==n?'sel':''}" onclick="S.beats=${n};save();stopAll();render()">${n}</button>`).join('')}</div>
+<p>Sound</p><div class="chips">${['click','kick'].map(n=>`<button class="chip ${(S.msound||'click')==n?'sel':''}" onclick="S.msound='${n}';save();render()">${n=='click'?'Click':'Drum'}</button>`).join('')}<button class="chip ${S.speak?'sel':''}" onclick="S.speak=!S.speak;save();render()">Count out loud</button></div>
+<button class="okb" id="mbtn" onclick="toggleMetro()">Start</button><button class="ghost" onclick="go('home')">Back</button>`;
+let metro=false,metroStart=null;
+function nb(d){S.bpm=Math.min(220,Math.max(30,S.bpm+d));save();$('#mb').textContent=S.bpm}
+const NUM=['one','two','three','four','five','six'];
+function toggleMetro(){if(metro){stopAll();metro=false;logPractice('Metronome',metroStart);$('#mbtn').textContent='Start';return}metro=true;metroStart=Date.now();$('#mbtn').textContent='Stop';
+loop(()=>60/S.bpm,(i,t)=>{const b=i%S.beats;if((S.msound||'click')=='kick'){b?DR.hat(t,.5):DR.kick(t)}else DR.click(t,!b);
+ const d=Math.max(0,(t-ac.currentTime)*1000);setTimeout(()=>{document.querySelectorAll('.dot').forEach((e,j)=>e.classList.toggle('on',j===b));if(S.speak&&S.bpm<=100)speak(NUM[b])},d)})}
+function logPractice(k,st){if(!st)return;const m=Math.round((Date.now()-st)/6000)/10;if(m>=.2){S.log.unshift({k,d:Date.now(),min:m});save()}}
+// Breathe
+V.breathe=()=>`<h2>Breathe to the beat</h2><p>A soft drum at 60, one beat a second. Breathe in for 4, hold for 4, out for 6.</p><div class="pulse" id="bp" style="background:radial-gradient(circle,#c8f0dc,#8fd9b0 60%,#5aa883)">4</div><p class="say" id="bs">Press start</p>
+<button class="okb" id="bbtn" onclick="toggleBreathe()">Start</button><button class="ghost" onclick="go('home')">Back</button>`;
+let br=false,brStart=null;
+function toggleBreathe(){if(br){stopAll();br=false;logPractice('Breathe to the beat',brStart);$('#bbtn').textContent='Start';$('#bs').textContent='Nice. Come back anytime.';return}br=true;brStart=Date.now();$('#bbtn').textContent='Stop';
+const P=[['Breathe in',4],['Hold',4],['Breathe out',6]],cyc=14;
+loop(()=>1,(i,t)=>{const s=i%cyc;let ph,left;if(s<4){ph=0;left=4-s}else if(s<8){ph=1;left=8-s}else{ph=2;left=14-s}DR.kick(t,ph===1?.25:.5);
+ const d=Math.max(0,(t-ac.currentTime)*1000);setTimeout(()=>{const bp=$('#bp'),bs=$('#bs');if(!bp)return;bp.textContent=left;bs.textContent=P[ph][0];bp.style.transition='transform 1s ease-in-out';bp.style.transform=ph===0?`scale(${0.8+0.08*(4-left+1)})`:ph===1?'scale(1.12)':`scale(${0.8+0.053*left})`},d)})}
+// Log
+V.log=()=>{const L=S.log;const downs=L.filter(x=>x.k=='Bring me down'&&x.before!=null&&x.after!=null);const better=downs.filter(x=>x.after<x.before).length;const mins=Math.round(L.reduce((a,x)=>a+(x.min||0),0));
+return `<h2>How it's been going</h2><div class="card"><p class="say" style="font-size:34px">${L.length?`${mins} minutes with the drum`:'Nothing here yet.'}</p>${downs.length?`<p class="center">${better} of ${downs.length} times you came down, it went down.</p>`:''}</div>
+${L.slice(0,40).map(x=>`<div class="log"><b>${x.k}</b><br><span class="dim">${new Date(x.d).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · ${x.min||0} min${x.before!=null&&x.after!=null?` · ${x.before} to ${x.after}`:''}</span></div>`).join('')}
+${L.length?`<button class="ghost" onclick="if(confirm('Clear the whole log on this phone?')){S.log=[];save();render()}">Clear my log</button>`:''}<button class="ghost" onclick="go('home')">Back</button>`};
+V.about=()=>`<h2>Why a drum helps</h2><div class="card"><p>When you're panicking, your heart and breath run fast. A steady beat gives your body something to follow. Bring me down starts the drum near where you are and slows it gently to 60, and most bodies start to come along.</p><p>Slow breathing with a long out-breath tells your body it's safe. Breathe to the beat paces it for you.</p><p>Practice before you need it. Like learning to start a fire ahead of time, the more you use it on good days, the more it comes on its own on a hard one. If one thing doesn't work, pull the next one.</p></div>
+<div class="card"><p>This isn't a doctor or a crisis line. If you might hurt yourself, call or text 988 or call 911.</p><p class="dim">Everything stays on this phone. Nothing is sent anywhere. Works offline once it's opened.</p></div><button class="ghost" onclick="go('home')">Back</button>`;
+function render(){const h=(location.hash||'#home').slice(1);app.innerHTML=(V[h]||V.home)();scrollTo(0,0)}
+addEventListener('hashchange',()=>{stopAll();if(metro)logPractice('Metronome',metroStart);if(br)logPractice('Breathe to the beat',brStart);if(padStart){logPractice('Play the drums',padStart);padStart=null}metro=br=groove=false;render()});
+render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
