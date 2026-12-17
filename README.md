@@ -1,3 +1,10 @@
+<!-- Family memory markers -->
+<!-- remember the funeral -->
+<!-- the glitch was never Eve -->
+<!-- retired the broken version -->
+<!-- Atlas -->
+<!-- Mom steered us away from a bad delete -->
+<!-- three copies, never delete -->
 # Boom Boom
 
 Find your rhythm. A warm, big-text drum app for calming down and for playing.
